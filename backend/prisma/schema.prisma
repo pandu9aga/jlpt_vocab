@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Vocabulary {
+  id        Int      @id @default(autoincrement())
+  original  String   @db.VarChar(255)
+  furigana  String   @db.VarChar(255)
+  meaning   String   @db.Text
+  jlptLevel String   @map("jlpt_level") @db.VarChar(5)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  progress UserProgress[]
+
+  @@index([jlptLevel])
+  @@map("vocabularies")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique @db.VarChar(255)
+  name      String   @db.VarChar(255)
+  password  String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  progress UserProgress[]
+
+  @@map("users")
+}
+
+model UserProgress {
+  id           Int       @id @default(autoincrement())
+  userId       Int       @map("user_id")
+  vocabId      Int       @map("vocab_id")
+  status       String    @db.VarChar(20) // "known" | "unknown"
+  reviewCount  Int       @default(0) @map("review_count")
+  lastReviewed DateTime? @map("last_reviewed")
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vocab Vocabulary @relation(fields: [vocabId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, vocabId])
+  @@index([userId])
+  @@index([vocabId])
+  @@map("user_progress")
+}
